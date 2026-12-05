@@ -1,0 +1,7 @@
+{
+    "client_id": "1512104326305288332",
+    "client_secret": "LoepmJuqKyjsAikAGjYgWI6XjoMZx5gY",
+    "redirect_uri": "http://localhost:8000/callback",
+    "guild_id": "1550181503999283362",
+    "bot_token": "MTUxMjEwNDMyNjMwNTI4ODMzMg.GrAv5R.Mb1Odd8FxqO416dhyubGBXsZaTHfEEt2NPAnc0"
+}
