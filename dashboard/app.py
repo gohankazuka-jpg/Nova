@@ -727,6 +727,10 @@ def settings():
             return jsonify({})
         except: return jsonify({})
 
+def _strip_channels(accounts):
+    """Channels come from the CHANNEL_ID env var now, so never store them per account."""
+    return [{k: v for k, v in a.items() if k != 'channels'} for a in accounts]
+
 @app.route('/api/accounts/config', methods=['GET', 'POST'])
 @login_required
 def accounts_config_api():
@@ -736,6 +740,7 @@ def accounts_config_api():
         accounts = payload if isinstance(payload, list) else payload.get('accounts', [])
         if not isinstance(accounts, list) or not all(isinstance(a, dict) for a in accounts):
             return jsonify({"status": "error", "message": "accounts must be a list of objects"}), 400
+        accounts = _strip_channels(accounts)
         try:
             with _accounts_lock:
                 if not user['is_admin']:
@@ -765,6 +770,7 @@ def accounts_config_api():
         out = []
         for acc in accounts:
             acc = dict(acc)  # never mutate the cached copy
+            acc.pop('channels', None)
             if acc.get('token'): acc['token_masked'] = proxy_manager.mask_token(acc['token'])
             out.append(acc)
         return jsonify({'accounts': out})
