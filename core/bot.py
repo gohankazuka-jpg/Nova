@@ -55,18 +55,15 @@ class NeuraBot(commands.Bot):
         self.config = {}
         self.accounts = []
         self.token = token
-        self.channels = channels or []
-        self.channels = channels or []
+        # The `channels` argument is kept for compatibility but ignored: channels come from CHANNEL_ID.
+        self.channels = self._env_channels()
         self.proxy_url = proxy_url
         self.proxy_auth = proxy_auth
         self.proxy_label = proxy_label or "direct"
         self._load_config()
         
-        if not self.token or not self.channels:
-            if self.accounts:
-                primary = self.accounts[0]
-                self.token = self.token or primary.get('token')
-                self.channels = self.channels or primary.get('channels', [])
+        if not self.token and self.accounts:
+            self.token = self.accounts[0].get('token')
         
         self.channel_id = int(self.channels[0]) if self.channels else None
         
@@ -114,6 +111,12 @@ class NeuraBot(commands.Bot):
         self.is_mobile = "TERMUX_VERSION" in os.environ or "com.termux" in os.environ.get("PREFIX", "")
         platform = "Mobile (Termux)" if self.is_mobile else "Desktop"
         _log.info(f"Initialized bot on platform: {platform}")
+
+    @staticmethod
+    def _env_channels():
+        """Channel IDs from the CHANNEL_ID env var. One ID, or several separated by spaces or commas."""
+        raw = os.environ.get('CHANNEL_ID', '')
+        return [c for c in re.split(r'[\s,]+', raw.strip()) if c.isdigit()]
         
     async def setup_hook(self):
         if self.proxy_url and self.proxy_url.startswith(("socks4://", "socks5://")):
@@ -567,27 +570,13 @@ class NeuraBot(commands.Bot):
             else:
                 self.accounts = []
 
-            if self.accounts:
-                current_acc = None
-                if uid:
-                    current_acc = next((a for a in self.accounts if str(a.get('id', a.get('user_id', ''))) == uid), None)
-                if not current_acc and self.token:
-                    current_acc = next((a for a in self.accounts if a.get('token') == self.token), None)
-                
-                if current_acc:
-                    new_channels = current_acc.get('channels', [])
-                    if new_channels != self.channels:
-                        self.channels = new_channels
-                        if self.channels:
-                            if str(self.channel_id) not in [str(c) for c in self.channels]:
-                                self.channel_id = int(self.channels[0])
-                                self.log("SYS", f"Channel rotated to {self.channel_id} (Config Update)")
-                        self.log("SYS", f"Channels updated from accounts.json: {len(self.channels)} available")
-                
-                elif not self.channels:
-                    primary = self.accounts[0]
-                    self.channels = primary.get('channels', [])
-                    self.channel_id = int(self.channels[0]) if self.channels else None
+            # Channels come from the CHANNEL_ID env var, not from accounts.json.
+            env_channels = self._env_channels()
+            if env_channels != self.channels:
+                self.channels = env_channels
+                if self.channels and str(getattr(self, 'channel_id', None)) not in self.channels:
+                    self.channel_id = int(self.channels[0])
+                    self.log("SYS", f"Channel set to {self.channel_id} (CHANNEL_ID)")
 
             shortform_file = os.path.join(self.base_dir, 'config', 'shortform.json')
             if os.path.exists(shortform_file):
