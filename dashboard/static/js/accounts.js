@@ -161,7 +161,6 @@ window.showAccountForm = function(index = -1) {
         document.getElementById('acct-form-name').value = acc.name || '';
         document.getElementById('acct-form-token').value = '';
         document.getElementById('acct-form-token').placeholder = acc.token_masked ? 'Leave blank to keep current token' : 'Discord user token';
-        document.getElementById('acct-form-channels').value = (acc.channels || []).join(' ');
         document.getElementById('acct-form-enabled').checked = acc.enabled !== false;
         if (typeof populateAccountProxyDropdown === 'function') populateAccountProxyDropdown();
         document.getElementById('acct-form-proxy').value = acc.proxy_id || '';
@@ -170,7 +169,6 @@ window.showAccountForm = function(index = -1) {
         document.getElementById('acct-form-name').value = '';
         document.getElementById('acct-form-token').value = '';
         document.getElementById('acct-form-token').placeholder = 'Discord user token';
-        document.getElementById('acct-form-channels').value = '';
         document.getElementById('acct-form-enabled').checked = true;
         if (typeof populateAccountProxyDropdown === 'function') populateAccountProxyDropdown();
         document.getElementById('acct-form-proxy').value = '';
@@ -197,14 +195,13 @@ window.saveAccountForm = async function() {
     const index = parseInt(document.getElementById('acct-form-index').value, 10);
     const name = document.getElementById('acct-form-name').value.trim();
     const token = document.getElementById('acct-form-token').value.trim();
-    const channels = document.getElementById('acct-form-channels').value.trim().split(/\s+/).filter(Boolean);
     const proxy_id = document.getElementById('acct-form-proxy').value || null;
     const enabled = document.getElementById('acct-form-enabled').checked;
     if (!name) {
         showToast('Account name is required', 'error');
         return;
     }
-    const entry = { name, channels, enabled, proxy_id };
+    const entry = { name, enabled, proxy_id };
     if (index >= 0 && accountConfigList[index]) {
         entry.token = accountConfigList[index].token;
         if (token) entry.token = token;
